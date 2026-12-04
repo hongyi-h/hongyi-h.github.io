@@ -1,24 +1,24 @@
 [site]
 title = "Hongyi (Ben) Huang"
-description = "Visiting Scholar at the Southern University of Science and Technology."
+description = "Incoming Ph.D. student at Queensland University of Technology."
 favicon = "/favicon.svg"
-last_updated = "Dec 29, 2025"
+last_updated = "Dec 4, 2026"
 
 [author]
 name = "Hongyi (Ben) Huang"
-title = "Visiting Scholar"
-institution = "Southern University of Science and Technology"
+title = "Incoming Ph.D. Student"
+institution = "Queensland University of Technology"
 avatar = "/photo.png"
 
 [social]
 # Contact information (leave blank or delete to hide)
 
 email = "hongyi.huang.research@gmail.com"
-location = "Shenzhen, China"
-location_url = "https://hongyihuang.xyz"
+location = "Brisbane, Australia (Future)"
+location_url = "https://www.google.com/maps/search/?api=1&query=S+Block,+QUT+Gardens+Point,+Brisbane"
 location_details = [
-  "Room 343B, South Building, College of Engineering,",
-  "SUSTech, Shenzhen, China"
+  "(Future) S Block, Gardens Point Campus,",
+  "QUT, Brisbane, QLD 4000, Australia"
 ]
 google_scholar = "https://scholar.google.com/citations?user=XaX0fvsAAAAJ"
 orcid = "https://orcid.org/0009-0007-2733-7366"
