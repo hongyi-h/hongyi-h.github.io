@@ -1,10 +1,14 @@
 ## Work Experience
 
-**Visiting Scholar** | Southern University of Science and Technology, March 2025 – Present
+**Visiting Scholar** | Renji Hospital, Shanghai Jiao Tong University School of Medicine, Shanghai, Jan. 2026 – Present
 
-**Backend Engineer Intern** | United Imaging Intelligence Co., Ltd., Shanghai, Feb. 2023 - May. 2023
+**Visiting Scholar** | Southern University of Science and Technology, Shenzhen, Nov. 2024 – Present
 
-**Engineer Intern** | AKAN Enterprise Group (Shangehai) Co., Ltd., Shanghai, Dec. 2019 - Jan. 2020
+**Visiting Scholar** | Yinzhou Regional Joint Institute, Peking University, Ningbo, Apr. 2026 – May 2026
+
+**Backend Engineer Intern** | United Imaging Intelligence Co., Ltd., Shanghai, Feb. 2023 – May 2023
+
+**Engineer Intern** | AKAN Enterprise Group (Shanghai) Co., Ltd., Shanghai, Dec. 2019 – Jan. 2020
 
 
 ## Education Experience
