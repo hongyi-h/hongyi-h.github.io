@@ -1,7 +1,3 @@
 I am an incoming **Ph.D. student** in the School of Electrical Engineering and Robotics at **Queensland University of Technology (QUT)**, supervised by [Prof. Olivier Salvado](https://scholar.google.com/citations?user=DaLwuqYAAAAJ&hl=en), [Dr. Leo Lebrat](https://scholar.google.com/citations?user=F122Cl0AAAAJ&hl=fr), and [Dr. Rodrigo Santa Cruz](https://scholar.google.com/citations?user=0O4FBMUAAAAJ&hl=en).
 
-My research focuses on the **reconstruction, generation, and understanding of the 3D world across space and time**, drawing on advances in **generative AI** and **computer vision**.
-
-My broader research interests include **AI4Medicine** and **AI4Music**. In AI4Medicine, I work closely with Dr. Yifan Chen, [Mr. Xiaowen Hu](https://scholar.google.com/citations?user=falivk4AAAAJ), and [Prof. Wei Liu](https://scholar.google.com/citations?user=2gqfu9AAAAAJ).
-
 Previously, I was a **Visiting Scholar** in the College of Engineering at **Southern University of Science and Technology (SUSTech)**, where I worked closely with [A/Prof. Mingkai Zheng](https://scholar.google.com/citations?user=u439xWYAAAAJ). Prior to joining SUSTech, I obtained my **MSc** degree in **Advanced Computer Science (Artificial Intelligence)** from the **University of Manchester**, supervised by [Dr. Tim Morris](http://www.cs.man.ac.uk/~tmorris/index.htm), and my **BEng** degree in **Computer Science and Technology** from **Harbin University of Science and Technology**, supervised by Prof. Jianhui Han.

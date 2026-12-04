@@ -3,8 +3,9 @@ title = "About"
 
 [profile]
 research_interests = [
-  "Generative AI",
+  "3D/4D Reconstruction",
   "3D/4D Vision",
+  "Generative AI",
   "AI4Medicine",
   "AI4Music"
 ]
