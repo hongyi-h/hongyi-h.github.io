@@ -36,14 +36,14 @@ const monthMapping: Record<string, number> = {
 
 export function parseBibTeX(bibtexContent: string): Publication[] {
   const config = getConfig();
-  const authorName = config.author.name;
+  const highlightNames = buildHighlightNames(config.author.name, config.author.highlight_names);
   const entries = bibtexParse.toJSON(bibtexContent);
 
   return entries.map((entry: { entryType: string; citationKey: string; entryTags: Record<string, string> }, index: number) => {
     const tags = entry.entryTags;
 
     // Parse authors
-    const authors = parseAuthors(tags.author || '', authorName);
+    const authors = parseAuthors(tags.author || '', highlightNames);
 
     // Parse year and month
     const year = parseInt(tags.year) || new Date().getFullYear();
@@ -118,51 +118,77 @@ export function parseBibTeX(bibtexContent: string): Publication[] {
   });
 }
 
-function parseAuthors(authorsStr: string, highlightName?: string): Array<{ name: string; isHighlighted?: boolean; isCorresponding?: boolean; isCoAuthor?: boolean }> {
+function buildHighlightNames(authorName?: string, configuredNames?: string[]): string[] {
+  const candidates: string[] = [];
+
+  if (configuredNames) {
+    candidates.push(...configuredNames);
+  }
+
+  if (authorName) {
+    candidates.push(authorName);
+    const withoutParentheses = authorName.replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim();
+    if (withoutParentheses && withoutParentheses !== authorName) {
+      candidates.push(withoutParentheses);
+    }
+  }
+
+  return candidates.filter(Boolean);
+}
+
+function formatAuthorName(rawName: string): string {
+  let name = rawName.replace(/[*#]/g, '').trim();
+
+  if (name.includes(',')) {
+    const parts = name.split(',').map(p => p.trim()).filter(Boolean);
+    if (parts.length >= 2) {
+      name = `${parts.slice(1).join(' ')} ${parts[0]}`;
+    }
+  }
+
+  return cleanBibTeXString(name);
+}
+
+function buildNormalizedHighlightSet(highlightNames: string[]): Set<string> {
+  const normalizedSet = new Set<string>();
+
+  for (const candidate of highlightNames) {
+    const formatted = formatAuthorName(candidate).toLowerCase();
+    if (!formatted) continue;
+
+    normalizedSet.add(formatted);
+
+    const parts = formatted.split(' ');
+    if (parts.length === 2) {
+      normalizedSet.add(`${parts[1]} ${parts[0]}`);
+    }
+  }
+
+  return normalizedSet;
+}
+
+function parseAuthors(authorsStr: string, highlightNames: string[] = []): Array<{ name: string; isHighlighted?: boolean; isCorresponding?: boolean; isCoAuthor?: boolean }> {
   if (!authorsStr) return [];
+
+  const highlightSet = buildNormalizedHighlightSet(highlightNames);
 
   // Split by "and" and clean up
   return authorsStr
     .split(/\sand\s/)
     .map(author => {
-      // Clean up the author name
-      let name = author.trim();
+      const rawAuthor = author.trim();
 
       // Check for corresponding author marker
-      const isCorresponding = name.includes('*');
+      const isCorresponding = rawAuthor.includes('*');
 
       // Check for co-author marker (#)
-      const isCoAuthor = name.includes('#');
+      const isCoAuthor = rawAuthor.includes('#');
 
-      // Remove special markers from name
-      name = name.replace(/[*#]/g, '');
-
-      // Handle "Last, First" format
-      if (name.includes(',')) {
-        const parts = name.split(',').map(p => p.trim());
-        name = `${parts[1]} ${parts[0]}`;
-      }
-
-      // Check if this is the site owner (to highlight)
-      let isHighlighted = false;
-      if (highlightName) {
-        const lowerName = name.toLowerCase();
-        const lowerHighlight = highlightName.toLowerCase();
-        isHighlighted = lowerName.includes(lowerHighlight);
-
-        // Also check for reversed order (Last First) if not found
-        if (!isHighlighted && lowerHighlight.includes(' ')) {
-          const parts = lowerHighlight.split(' ');
-          // Handle simple First Last case
-          if (parts.length === 2) {
-            const reversed = `${parts[1]} ${parts[0]}`;
-            isHighlighted = lowerName.includes(reversed);
-          }
-        }
-      }
+      const name = formatAuthorName(rawAuthor);
+      const isHighlighted = highlightSet.has(name.toLowerCase());
 
       return {
-        name: cleanBibTeXString(name),
+        name,
         isHighlighted,
         isCorresponding,
         isCoAuthor,

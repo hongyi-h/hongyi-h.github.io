@@ -11,6 +11,7 @@ export interface SiteConfig {
     };
     author: {
         name: string;
+        highlight_names?: string[];
         title: string;
         institution: string;
         avatar: string;
