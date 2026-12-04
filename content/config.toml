@@ -15,7 +15,7 @@ avatar = "/photo.png"
 
 email = "hongyi.huang.research@gmail.com"
 location = "Brisbane, Australia (Future)"
-location_url = "https://www.google.com/maps/search/?api=1&query=S+Block,+QUT+Gardens+Point,+Brisbane"
+location_url = "https://maps.app.goo.gl/JAX8rRct9H4PmfvP9"
 location_details = [
   "(Future) S Block, Gardens Point Campus,",
   "QUT, Brisbane, QLD 4000, Australia"
