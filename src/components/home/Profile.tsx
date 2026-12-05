@@ -9,10 +9,9 @@ import {
     HeartIcon,
     MapPinIcon
 } from '@heroicons/react/24/outline';
-import { MapPinIcon as MapPinSolidIcon, EnvelopeIcon as EnvelopeSolidIcon } from '@heroicons/react/24/solid';
-import { HeartIcon as HeartSolidIcon } from '@heroicons/react/24/solid';
+import { MapPinIcon as MapPinSolidIcon, EnvelopeIcon as EnvelopeSolidIcon, HeartIcon as HeartSolidIcon, StarIcon as StarSolidIcon } from '@heroicons/react/24/solid';
 import { Github, Linkedin, Pin } from 'lucide-react';
-import { SiteConfig } from '@/lib/config';
+import { EmailEntry, SiteConfig } from '@/lib/config';
 
 // Custom ORCID icon component
 const OrcidIcon = ({ className }: { className?: string }) => (
@@ -33,6 +32,45 @@ interface ProfileProps {
     researchInterests?: string[];
 }
 
+function getEmailEntries(social: SiteConfig['social']): EmailEntry[] {
+    const rawEntries: EmailEntry[] = [];
+
+    if (Array.isArray(social.emails)) {
+        for (const item of social.emails) {
+            if (typeof item === 'string') {
+                const address = item.trim();
+                if (address) rawEntries.push({ address });
+            } else if (item && typeof item.address === 'string') {
+                const address = item.address.trim();
+                if (address) {
+                    rawEntries.push({
+                        address,
+                        primary: Boolean(item.primary),
+                    });
+                }
+            }
+        }
+    }
+
+    if (typeof social.email === 'string' && social.email.trim()) {
+        rawEntries.push({ address: social.email.trim() });
+    }
+
+    const deduped = new Map<string, EmailEntry>();
+    for (const entry of rawEntries) {
+        const key = entry.address.toLowerCase();
+        const existing = deduped.get(key);
+        if (!existing) {
+            deduped.set(key, { ...entry });
+        } else {
+            existing.primary = Boolean(existing.primary || entry.primary);
+        }
+    }
+
+    // Keep primary email(s) first while preserving relative order
+    return Array.from(deduped.values()).sort((a, b) => Number(Boolean(b.primary)) - Number(Boolean(a.primary)));
+}
+
 export default function Profile({ author, social, features, researchInterests }: ProfileProps) {
 
     const [hasLiked, setHasLiked] = useState(false);
@@ -42,6 +80,9 @@ export default function Profile({ author, social, features, researchInterests }:
     const [showEmail, setShowEmail] = useState(false);
     const [isEmailPinned, setIsEmailPinned] = useState(false);
     const [lastClickedTooltip, setLastClickedTooltip] = useState<'email' | 'address' | null>(null);
+
+    const emailEntries = getEmailEntries(social);
+    const hasPrimaryEmail = emailEntries.some((entry) => entry.primary);
 
     // Check local storage for user's like status
     useEffect(() => {
@@ -68,9 +109,9 @@ export default function Profile({ author, social, features, researchInterests }:
     };
 
     const socialLinks = [
-        ...(social.email ? [{
+        ...(emailEntries.length > 0 ? [{
             name: 'Email',
-            href: `mailto:${social.email}`,
+            href: `mailto:${emailEntries[0].address}`,
             icon: EnvelopeIcon,
             isEmail: true,
         }] : []),
@@ -129,9 +170,17 @@ export default function Profile({ author, social, features, researchInterests }:
                 <p className="text-lg text-accent font-medium mb-1">
                     {author.title}
                 </p>
-                <p className="text-neutral-600 mb-2">
+                <p className="text-neutral-600">
                     {author.institution}
                 </p>
+                {author.tagline && (
+                    <div className="mt-3 flex flex-col items-center">
+                        <span className="w-10 h-px bg-accent/50 mb-3" aria-hidden="true" />
+                        <p className="max-w-xs mx-auto font-serif italic text-base leading-relaxed text-neutral-500 text-balance">
+                            {author.tagline}
+                        </p>
+                    </div>
+                )}
             </div>
 
             {/* Contact Links */}
@@ -249,7 +298,7 @@ export default function Profile({ author, social, features, researchInterests }:
                                             initial={{ opacity: 0, y: 10, scale: 0.8 }}
                                             animate={{ opacity: 1, y: -10, scale: 1 }}
                                             exit={{ opacity: 0, y: -20, scale: 0.8 }}
-                                            className={`absolute top-0 left-1/2 transform -translate-x-1/2 -translate-y-full bg-neutral-800 text-white px-4 py-3 rounded-lg text-sm font-medium shadow-lg max-w-[calc(100vw-2rem)] sm:max-w-none sm:whitespace-nowrap ${lastClickedTooltip === 'email' ? 'z-20' : 'z-10'
+                                            className={`absolute top-0 left-1/2 transform -translate-x-1/2 -translate-y-full bg-neutral-800 text-white px-4 py-3 rounded-lg text-sm font-medium shadow-lg w-max max-w-[calc(100vw-2rem)] sm:max-w-none sm:whitespace-nowrap ${lastClickedTooltip === 'email' ? 'z-20' : 'z-10'
                                                 }`}
                                             onMouseEnter={() => {
                                                 if (!isEmailPinned) setShowEmail(true);
@@ -267,17 +316,63 @@ export default function Profile({ author, social, features, researchInterests }:
                                                         </div>
                                                     )}
                                                 </div>
-                                                <p className="break-words">{social.email?.replace('@', ' (at) ')}</p>
-                                                <div className="mt-2">
-                                                    <a
-                                                        href={link.href}
-                                                        className="inline-flex items-center justify-center space-x-2 bg-accent hover:bg-accent-dark text-white px-3 py-1 rounded-md text-xs font-medium transition-colors duration-200 w-full sm:w-auto"
-                                                    >
-                                                        <EnvelopeIcon className="h-4 w-4" />
-                                                        <span className="sm:hidden">Send</span>
-                                                        <span className="hidden sm:inline">Send Email</span>
-                                                    </a>
-                                                </div>
+                                                {emailEntries.length === 1 ? (
+                                                    <>
+                                                        <div className="flex items-center justify-center gap-1.5">
+                                                            {emailEntries[0].primary && (
+                                                                <StarSolidIcon
+                                                                    className="h-3.5 w-3.5 text-accent flex-shrink-0"
+                                                                    aria-label="Primary email"
+                                                                    title="Primary"
+                                                                />
+                                                            )}
+                                                            <p className="break-words">{emailEntries[0].address.replace(/@/g, ' (at) ')}</p>
+                                                        </div>
+                                                        <div className="mt-2">
+                                                            <a
+                                                                href={`mailto:${emailEntries[0].address}`}
+                                                                className="inline-flex items-center justify-center space-x-2 bg-accent hover:bg-accent-dark text-white px-3 py-1 rounded-md text-xs font-medium transition-colors duration-200 w-full sm:w-auto"
+                                                            >
+                                                                <EnvelopeIcon className="h-4 w-4" />
+                                                                <span className="sm:hidden">Send</span>
+                                                                <span className="hidden sm:inline">Send Email</span>
+                                                            </a>
+                                                        </div>
+                                                    </>
+                                                ) : (
+                                                    <div className="mt-2 space-y-2 text-left">
+                                                        {emailEntries.map((entry) => (
+                                                            <div
+                                                                key={entry.address}
+                                                                className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 bg-neutral-700/40 rounded-md px-3 py-2"
+                                                            >
+                                                                <div className="flex items-center justify-center sm:justify-start gap-1.5 min-w-0">
+                                                                    {hasPrimaryEmail && (
+                                                                        <span className={entry.primary ? 'inline-flex items-center flex-shrink-0' : 'hidden sm:inline-flex sm:w-3.5 flex-shrink-0'}>
+                                                                            {entry.primary && (
+                                                                                <StarSolidIcon
+                                                                                    className="h-3.5 w-3.5 text-accent"
+                                                                                    aria-label="Primary email"
+                                                                                    title="Primary"
+                                                                                />
+                                                                            )}
+                                                                        </span>
+                                                                    )}
+                                                                    <span className="break-all sm:break-normal text-xs sm:text-sm font-normal text-neutral-100">
+                                                                        {entry.address.replace(/@/g, ' (at) ')}
+                                                                    </span>
+                                                                </div>
+                                                                <a
+                                                                    href={`mailto:${entry.address}`}
+                                                                    className="inline-flex items-center justify-center gap-1.5 bg-accent hover:bg-accent-dark text-white px-2.5 py-1 rounded text-xs font-medium transition-colors duration-200 flex-shrink-0"
+                                                                >
+                                                                    <EnvelopeIcon className="h-3.5 w-3.5" />
+                                                                    <span>Send</span>
+                                                                </a>
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                )}
                                             </div>
                                             <div className="absolute top-full left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-4 border-r-4 border-t-4 border-transparent border-t-neutral-800"></div>
                                         </motion.div>

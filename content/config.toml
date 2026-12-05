@@ -9,12 +9,16 @@ name = "Hongyi (Ben) Huang"
 highlight_names = ["Hongyi Huang", "H. Huang"]
 title = "Incoming Ph.D. Student"
 institution = "Queensland University of Technology"
+tagline = "Reps, riffs & random side quests."
 avatar = "/photo.png"
 
 [social]
 # Contact information (leave blank or delete to hide)
 
-email = "hongyi.huang.research@gmail.com"
+emails = [
+  { address = "hongyi.huang.research@gmail.com", primary = true },
+  { address = "hongyi.huang@hdr.qut.edu.au" }
+]
 location = "Brisbane, Australia (Future)"
 location_url = "https://maps.app.goo.gl/JAX8rRct9H4PmfvP9"
 location_details = [

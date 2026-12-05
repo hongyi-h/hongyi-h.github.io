@@ -2,6 +2,11 @@ import fs from 'fs';
 import path from 'path';
 import { parse } from 'smol-toml';
 
+export interface EmailEntry {
+    address: string;
+    primary?: boolean;
+}
+
 export interface SiteConfig {
     site: {
         title: string;
@@ -14,10 +19,12 @@ export interface SiteConfig {
         highlight_names?: string[];
         title: string;
         institution: string;
+        tagline?: string;
         avatar: string;
     };
     social: {
         email?: string;
+        emails?: Array<string | EmailEntry>;
         location?: string;
         location_url?: string;
         location_details?: string[];
@@ -25,7 +32,7 @@ export interface SiteConfig {
         orcid?: string;
         github?: string;
         linkedin?: string;
-        [key: string]: string | string[] | undefined;
+        [key: string]: string | string[] | Array<string | EmailEntry> | undefined;
     };
     features: {
         enable_likes: boolean;
