@@ -1,5 +1,7 @@
 import { Publication, PublicationType, ResearchArea } from '@/types/publication';
-import { getConfig } from './config';
+import { getConfig, type SiteConfig } from './config';
+import { getRuntimeI18nConfig } from './i18n/config';
+import { parseBibTeXInline } from './bibtexInline';
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const bibtexParse = require('bibtex-parse-js');
@@ -34,9 +36,8 @@ const monthMapping: Record<string, number> = {
   dec: 12, december: 12,
 };
 
-export function parseBibTeX(bibtexContent: string): Publication[] {
-  const config = getConfig();
-  const highlightNames = buildHighlightNames(config.author.name, config.author.highlight_names);
+export function parseBibTeX(bibtexContent: string, locale?: string): Publication[] {
+  const highlightNames = getHighlightNames(locale);
   const entries = bibtexParse.toJSON(bibtexContent);
 
   return entries.map((entry: { entryType: string; citationKey: string; entryTags: Record<string, string> }, index: number) => {
@@ -61,11 +62,13 @@ export function parseBibTeX(bibtexContent: string): Publication[] {
 
     // Parse preview field (remove braces if present)
     const preview = tags.preview?.replace(/[{}]/g, '');
+    const title = parseBibTeXInline(tags.title || 'Untitled');
 
     // Create publication object
     const publication: Publication = {
       id: entry.citationKey || tags.id || `pub-${Date.now()}-${index}`,
-      title: cleanBibTeXString(tags.title || 'Untitled'),
+      title: title.plainText || 'Untitled',
+      titleNodes: title.nodes,
       authors,
       year,
       month: monthMapping[tags.month?.toLowerCase()] ? String(month) : tags.month,
@@ -118,22 +121,45 @@ export function parseBibTeX(bibtexContent: string): Publication[] {
   });
 }
 
-function buildHighlightNames(authorName?: string, configuredNames?: string[]): string[] {
-  const candidates: string[] = [];
+function getHighlightNames(locale?: string): string[] {
+  const names = new Set<string>();
+  const baseConfig = getConfig();
+  const runtimeI18n = getRuntimeI18nConfig(baseConfig.i18n);
 
-  if (configuredNames) {
-    candidates.push(...configuredNames);
+  const addAuthorHighlightCandidates = (author?: SiteConfig['author']) => {
+    if (!author) return;
+
+    const addCandidate = (raw?: string) => {
+      const cleaned = cleanBibTeXString(raw).trim();
+      if (!cleaned) return;
+      names.add(cleaned);
+
+      // Also match names without parenthesized aliases like "Hongyi (Ben) Huang"
+      const withoutParentheses = cleaned.replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim();
+      if (withoutParentheses && withoutParentheses !== cleaned) {
+        names.add(withoutParentheses);
+      }
+    };
+
+    author.highlight_names?.forEach(addCandidate);
+    addCandidate(author.name);
+  };
+
+  addAuthorHighlightCandidates(baseConfig.author);
+
+  if (runtimeI18n.enabled) {
+    runtimeI18n.locales.forEach((localeCode) => {
+      const localizedConfig = getConfig(localeCode);
+      addAuthorHighlightCandidates(localizedConfig.author);
+    });
   }
 
-  if (authorName) {
-    candidates.push(authorName);
-    const withoutParentheses = authorName.replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim();
-    if (withoutParentheses && withoutParentheses !== authorName) {
-      candidates.push(withoutParentheses);
-    }
+  if (locale) {
+    const currentLocaleConfig = getConfig(locale);
+    addAuthorHighlightCandidates(currentLocaleConfig.author);
   }
 
-  return candidates.filter(Boolean);
+  return Array.from(names);
 }
 
 function formatAuthorName(rawName: string): string {
@@ -149,28 +175,39 @@ function formatAuthorName(rawName: string): string {
   return cleanBibTeXString(name);
 }
 
-function buildNormalizedHighlightSet(highlightNames: string[]): Set<string> {
-  const normalizedSet = new Set<string>();
+function normalizePersonNameForMatch(name: string): string {
+  return name.toLowerCase().replace(/[\s.,'’`"()\-_/]/g, '');
+}
+
+function buildNormalizedHighlightSets(highlightNames: string[]): {
+  exact: Set<string>;
+  compact: Set<string>;
+} {
+  const exact = new Set<string>();
+  const compact = new Set<string>();
 
   for (const candidate of highlightNames) {
     const formatted = formatAuthorName(candidate).toLowerCase();
     if (!formatted) continue;
 
-    normalizedSet.add(formatted);
+    exact.add(formatted);
+    compact.add(normalizePersonNameForMatch(formatted));
 
-    const parts = formatted.split(' ');
+    const parts = formatted.split(/\s+/).filter(Boolean);
     if (parts.length === 2) {
-      normalizedSet.add(`${parts[1]} ${parts[0]}`);
+      const reversed = `${parts[1]} ${parts[0]}`;
+      exact.add(reversed);
+      compact.add(normalizePersonNameForMatch(reversed));
     }
   }
 
-  return normalizedSet;
+  return { exact, compact };
 }
 
-function parseAuthors(authorsStr: string, highlightNames: string[] = []): Array<{ name: string; isHighlighted?: boolean; isCorresponding?: boolean; isCoAuthor?: boolean }> {
+function parseAuthors(authorsStr: string, highlightNames: string[]): Array<{ name: string; isHighlighted?: boolean; isCorresponding?: boolean; isCoAuthor?: boolean }> {
   if (!authorsStr) return [];
 
-  const highlightSet = buildNormalizedHighlightSet(highlightNames);
+  const highlightSets = buildNormalizedHighlightSets(highlightNames);
 
   // Split by "and" and clean up
   return authorsStr
@@ -185,7 +222,10 @@ function parseAuthors(authorsStr: string, highlightNames: string[] = []): Array<
       const isCoAuthor = rawAuthor.includes('#');
 
       const name = formatAuthorName(rawAuthor);
-      const isHighlighted = highlightSet.has(name.toLowerCase());
+      const lowerName = name.toLowerCase();
+      const isHighlighted =
+        highlightSets.exact.has(lowerName) ||
+        highlightSets.compact.has(normalizePersonNameForMatch(lowerName));
 
       return {
         name,
@@ -200,37 +240,7 @@ function parseAuthors(authorsStr: string, highlightNames: string[] = []): Array<
 function cleanBibTeXString(str?: string): string {
   if (!str) return '';
 
-  // Remove outer quotes if present
-  let cleaned = str.replace(/^["']|["']$/g, '');
-
-  // Handle nested braces more carefully
-  // First remove double braces {{content}} -> content
-  cleaned = cleaned.replace(/\{\{([^}]*)\}\}/g, '$1');
-
-  // Remove single braces {content} -> content, but be careful with nesting
-  while (cleaned.includes('{') && cleaned.includes('}')) {
-    const beforeLength = cleaned.length;
-    cleaned = cleaned.replace(/\{([^{}]*)\}/g, '$1');
-    // If no change was made, break to avoid infinite loop
-    if (cleaned.length === beforeLength) break;
-  }
-
-  // Remove any remaining single braces
-  cleaned = cleaned.replace(/[{}]/g, '');
-
-  // Handle LaTeX commands (basic)
-  cleaned = cleaned.replace(/\\textbf{([^}]*)}/g, '$1');
-  cleaned = cleaned.replace(/\\emph{([^}]*)}/g, '$1');
-  cleaned = cleaned.replace(/\\cite{[^}]*}/g, '');
-  cleaned = cleaned.replace(/~/g, ' ');
-
-  // Remove remaining backslashes
-  cleaned = cleaned.replace(/\\/g, '');
-
-  // Remove extra spaces and newlines
-  cleaned = cleaned.replace(/\s+/g, ' ').trim();
-
-  return cleaned;
+  return parseBibTeXInline(str).plainText;
 }
 
 function detectResearchArea(title: string, keywords: string[]): ResearchArea {
