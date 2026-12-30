@@ -38,6 +38,8 @@ export interface SiteConfig {
   features: {
     enable_likes: boolean;
     enable_one_page_mode?: boolean;
+    like_counter_namespace?: string;
+    like_counter_key?: string;
   };
   navigation: Array<{
     title: string;

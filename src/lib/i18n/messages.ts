@@ -25,6 +25,7 @@ export interface LocaleMessages {
     like: string;
     liked: string;
     thanks: string;
+    likeError: string;
   };
   home: {
     about: string;
@@ -75,6 +76,7 @@ const en: LocaleMessages = {
     like: 'Like',
     liked: 'Liked',
     thanks: 'Thanks!',
+    likeError: 'Failed to like, please try again.',
   },
   home: {
     about: 'About',
@@ -125,6 +127,7 @@ const zh: LocaleMessages = {
     like: '点赞',
     liked: '已点赞',
     thanks: '感谢支持！',
+    likeError: '点赞失败，请稍后重试。',
   },
   home: {
     about: '关于我',
