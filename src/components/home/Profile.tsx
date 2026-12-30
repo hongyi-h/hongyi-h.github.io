@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import Image from 'next/image';
 import {
@@ -11,7 +11,8 @@ import {
 } from '@heroicons/react/24/outline';
 import { MapPinIcon as MapPinSolidIcon, EnvelopeIcon as EnvelopeSolidIcon, HeartIcon as HeartSolidIcon, StarIcon as StarSolidIcon } from '@heroicons/react/24/solid';
 import { Github, Linkedin, Pin } from 'lucide-react';
-import { EmailEntry, SiteConfig } from '@/lib/config';
+import type { EmailEntry, SiteConfig } from '@/lib/config';
+import { useMessages } from '@/lib/i18n/useMessages';
 
 // Custom ORCID icon component
 const OrcidIcon = ({ className }: { className?: string }) => (
@@ -31,6 +32,10 @@ interface ProfileProps {
     features: SiteConfig['features'];
     researchInterests?: string[];
 }
+
+const ABACUS_BASE_URL = 'https://abacus.jasoncameron.dev';
+const DEFAULT_LIKE_NAMESPACE = 'hongyi-h.github.io';
+const DEFAULT_LIKE_KEY = 'likes';
 
 function getEmailEntries(social: SiteConfig['social']): EmailEntry[] {
     const rawEntries: EmailEntry[] = [];
@@ -72,51 +77,113 @@ function getEmailEntries(social: SiteConfig['social']): EmailEntry[] {
 }
 
 export default function Profile({ author, social, features, researchInterests }: ProfileProps) {
+    const messages = useMessages();
 
     const [hasLiked, setHasLiked] = useState(false);
+    const [isSubmittingLike, setIsSubmittingLike] = useState(false);
     const [showThanks, setShowThanks] = useState(false);
+    const [showLikeError, setShowLikeError] = useState(false);
     const [showAddress, setShowAddress] = useState(false);
     const [isAddressPinned, setIsAddressPinned] = useState(false);
     const [showEmail, setShowEmail] = useState(false);
     const [isEmailPinned, setIsEmailPinned] = useState(false);
     const [lastClickedTooltip, setLastClickedTooltip] = useState<'email' | 'address' | null>(null);
 
+    const isMountedRef = useRef(true);
+    const feedbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
     const emailEntries = getEmailEntries(social);
     const hasPrimaryEmail = emailEntries.some((entry) => entry.primary);
 
-    // Check local storage for user's like status
+    const likeNamespace = features.like_counter_namespace?.trim() || DEFAULT_LIKE_NAMESPACE;
+    const likeKey = features.like_counter_key?.trim() || DEFAULT_LIKE_KEY;
+    const likeStorageKey = `hongyi-website-liked:${likeNamespace}:${likeKey}`;
+
+    useEffect(() => {
+        isMountedRef.current = true;
+        return () => {
+            isMountedRef.current = false;
+            if (feedbackTimerRef.current) {
+                clearTimeout(feedbackTimerRef.current);
+            }
+        };
+    }, []);
+
+    // Check local storage for user's like lock status
     useEffect(() => {
         if (!features.enable_likes) return;
 
-        const userHasLiked = localStorage.getItem('jiale-website-user-liked');
-        if (userHasLiked === 'true') {
-            setHasLiked(true);
+        try {
+            setHasLiked(localStorage.getItem(likeStorageKey) === 'true');
+        } catch {
+            // Ignore storage access errors in restricted browser contexts
         }
-    }, [features.enable_likes]);
+    }, [features.enable_likes, likeStorageKey]);
 
-    const handleLike = () => {
-        const newLikedState = !hasLiked;
-        setHasLiked(newLikedState);
+    const handleLike = async () => {
+        if (hasLiked || isSubmittingLike) return;
 
-        if (newLikedState) {
-            localStorage.setItem('jiale-website-user-liked', 'true');
+        setIsSubmittingLike(true);
+        setShowLikeError(false);
+
+        try {
+            const response = await fetch(
+                `${ABACUS_BASE_URL}/hit/${encodeURIComponent(likeNamespace)}/${encodeURIComponent(likeKey)}`,
+                { method: 'GET', cache: 'no-store' }
+            );
+
+            if (!response.ok) {
+                throw new Error(`Request failed with status ${response.status}`);
+            }
+
+            const data = (await response.json()) as { value?: unknown };
+            if (typeof data?.value !== 'number' || !Number.isFinite(data.value)) {
+                throw new Error('Invalid counter response');
+            }
+
+            if (!isMountedRef.current) return;
+
+            setHasLiked(true);
+
+            try {
+                localStorage.setItem(likeStorageKey, 'true');
+            } catch {
+                // Ignore storage access errors
+            }
+
             setShowThanks(true);
-            setTimeout(() => setShowThanks(false), 2000);
-        } else {
-            localStorage.removeItem('jiale-website-user-liked');
-            setShowThanks(false);
+            if (feedbackTimerRef.current) {
+                clearTimeout(feedbackTimerRef.current);
+            }
+            feedbackTimerRef.current = setTimeout(() => {
+                setShowThanks(false);
+            }, 2000);
+        } catch {
+            if (!isMountedRef.current) return;
+
+            setShowLikeError(true);
+            if (feedbackTimerRef.current) {
+                clearTimeout(feedbackTimerRef.current);
+            }
+            feedbackTimerRef.current = setTimeout(() => {
+                setShowLikeError(false);
+            }, 2500);
+        } finally {
+            if (isMountedRef.current) {
+                setIsSubmittingLike(false);
+            }
         }
     };
 
     const socialLinks = [
         ...(emailEntries.length > 0 ? [{
-            name: 'Email',
+            name: messages.profile.email,
             href: `mailto:${emailEntries[0].address}`,
             icon: EnvelopeIcon,
             isEmail: true,
         }] : []),
         ...(social.location || social.location_details ? [{
-            name: 'Location',
+            name: messages.profile.location,
             href: social.location_url || '#',
             icon: MapPinIcon,
             isLocation: true,
@@ -231,11 +298,11 @@ export default function Profile({ author, social, features, researchInterests }:
                                         >
                                             <div className="text-center">
                                                 <div className="flex items-center justify-center space-x-2 mb-1">
-                                                    <p className="font-semibold">Work Address</p>
+                                                    <p className="font-semibold">{messages.profile.workAddress}</p>
                                                     {!isAddressPinned && (
                                                         <div className="flex items-center space-x-0.5 text-xs text-neutral-400 opacity-60">
                                                             <Pin className="h-2.5 w-2.5" />
-                                                            <span className="hidden sm:inline">Click</span>
+                                                            <span className="hidden sm:inline">{messages.profile.click}</span>
                                                         </div>
                                                     )}
                                                 </div>
@@ -251,7 +318,7 @@ export default function Profile({ author, social, features, researchInterests }:
                                                             className="inline-flex items-center justify-center space-x-2 bg-accent hover:bg-accent-dark text-white px-3 py-1 rounded-md text-xs font-medium transition-colors duration-200 w-full sm:w-auto"
                                                         >
                                                             <MapPinIcon className="h-4 w-4" />
-                                                            <span>Google Map</span>
+                                                            <span>{messages.profile.googleMap}</span>
                                                         </a>
                                                     )}
                                                 </div>
@@ -308,11 +375,11 @@ export default function Profile({ author, social, features, researchInterests }:
                                         >
                                             <div className="text-center">
                                                 <div className="flex items-center justify-center space-x-2 mb-1">
-                                                    <p className="font-semibold">Email</p>
+                                                    <p className="font-semibold">{messages.profile.email}</p>
                                                     {!isEmailPinned && (
                                                         <div className="flex items-center space-x-0.5 text-xs text-neutral-400 opacity-60">
                                                             <Pin className="h-2.5 w-2.5" />
-                                                            <span className="hidden sm:inline">Click</span>
+                                                            <span className="hidden sm:inline">{messages.profile.click}</span>
                                                         </div>
                                                     )}
                                                 </div>
@@ -334,8 +401,8 @@ export default function Profile({ author, social, features, researchInterests }:
                                                                 className="inline-flex items-center justify-center space-x-2 bg-accent hover:bg-accent-dark text-white px-3 py-1 rounded-md text-xs font-medium transition-colors duration-200 w-full sm:w-auto"
                                                             >
                                                                 <EnvelopeIcon className="h-4 w-4" />
-                                                                <span className="sm:hidden">Send</span>
-                                                                <span className="hidden sm:inline">Send Email</span>
+                                                                <span className="sm:hidden">{messages.profile.send}</span>
+                                                                <span className="hidden sm:inline">{messages.profile.sendEmail}</span>
                                                             </a>
                                                         </div>
                                                     </>
@@ -367,7 +434,7 @@ export default function Profile({ author, social, features, researchInterests }:
                                                                     className="inline-flex items-center justify-center gap-1.5 bg-accent hover:bg-accent-dark text-white px-2.5 py-1 rounded text-xs font-medium transition-colors duration-200 flex-shrink-0"
                                                                 >
                                                                     <EnvelopeIcon className="h-3.5 w-3.5" />
-                                                                    <span>Send</span>
+                                                                    <span>{messages.profile.send}</span>
                                                                 </a>
                                                             </div>
                                                         ))}
@@ -399,7 +466,7 @@ export default function Profile({ author, social, features, researchInterests }:
             {/* Research Interests */}
             {researchInterests && researchInterests.length > 0 && (
                 <div className="bg-neutral-100 dark:bg-neutral-800 rounded-lg p-4 mb-6 hover:shadow-lg transition-all duration-200 hover:scale-[1.02]">
-                    <h3 className="font-semibold text-primary mb-3">Research Interests</h3>
+                    <h3 className="font-semibold text-primary mb-3">{messages.profile.researchInterests}</h3>
                     <div className="space-y-2 text-sm text-neutral-700 dark:text-neutral-500">
                         {researchInterests.map((interest, index) => (
                             <div key={index}>{interest}</div>
@@ -413,12 +480,18 @@ export default function Profile({ author, social, features, researchInterests }:
                 <div className="flex justify-center">
                     <div className="relative">
                         <motion.button
+                            type="button"
                             onClick={handleLike}
-                            whileHover={{ scale: 1.05 }}
-                            whileTap={{ scale: 0.95 }}
+                            disabled={hasLiked || isSubmittingLike}
+                            aria-pressed={hasLiked}
+                            aria-busy={isSubmittingLike}
+                            whileHover={hasLiked || isSubmittingLike ? undefined : { scale: 1.05 }}
+                            whileTap={hasLiked || isSubmittingLike ? undefined : { scale: 0.95 }}
                             className={`flex items-center space-x-2 px-4 py-2 rounded-lg font-medium text-sm transition-all duration-200 ${hasLiked
-                                ? 'bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400'
-                                : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-500 hover:bg-red-50 dark:hover:bg-red-900/20 hover:text-red-600 dark:hover:text-red-400 cursor-pointer'
+                                ? 'bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 cursor-default'
+                                : isSubmittingLike
+                                    ? 'bg-neutral-100 dark:bg-neutral-800 text-neutral-500 dark:text-neutral-400 cursor-wait opacity-80'
+                                    : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-500 hover:bg-red-50 dark:hover:bg-red-900/20 hover:text-red-600 dark:hover:text-red-400 cursor-pointer'
                                 }`}
                         >
                             {hasLiked ? (
@@ -426,20 +499,32 @@ export default function Profile({ author, social, features, researchInterests }:
                             ) : (
                                 <HeartIcon className="h-4 w-4" />
                             )}
-                            <span>{hasLiked ? 'Liked' : 'Like'}</span>
+                            <span>{hasLiked ? messages.profile.liked : messages.profile.like}</span>
                         </motion.button>
 
-                        {/* Thanks bubble */}
+                        {/* Thanks / error bubble */}
                         <AnimatePresence>
                             {showThanks && (
                                 <motion.div
                                     initial={{ opacity: 0, y: 10, scale: 0.8 }}
                                     animate={{ opacity: 1, y: -10, scale: 1 }}
                                     exit={{ opacity: 0, y: -20, scale: 0.8 }}
-                                    className="absolute top-0 left-1/2 transform -translate-x-1/2 -translate-y-full bg-accent text-white px-4 py-2 rounded-lg text-sm font-medium shadow-lg whitespace-nowrap"
+                                    className="absolute top-0 left-1/2 transform -translate-x-1/2 -translate-y-full bg-accent text-white px-4 py-2 rounded-lg text-sm font-medium shadow-lg whitespace-nowrap pointer-events-none"
                                 >
-                                    Thanks! 😊
+                                    {messages.profile.thanks} 😊
                                     <div className="absolute top-full left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-4 border-r-4 border-t-4 border-transparent border-t-accent"></div>
+                                </motion.div>
+                            )}
+                            {showLikeError && (
+                                <motion.div
+                                    role="status"
+                                    initial={{ opacity: 0, y: 10, scale: 0.8 }}
+                                    animate={{ opacity: 1, y: -10, scale: 1 }}
+                                    exit={{ opacity: 0, y: -20, scale: 0.8 }}
+                                    className="absolute top-0 left-1/2 transform -translate-x-1/2 -translate-y-full bg-neutral-800 text-white px-4 py-2 rounded-lg text-sm font-medium shadow-lg whitespace-nowrap pointer-events-none"
+                                >
+                                    {messages.profile.likeError}
+                                    <div className="absolute top-full left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-4 border-r-4 border-t-4 border-transparent border-t-neutral-800"></div>
                                 </motion.div>
                             )}
                         </AnimatePresence>
