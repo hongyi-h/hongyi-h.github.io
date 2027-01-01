@@ -1,0 +1,35 @@
+# Homepages of your co-authors and collaborators. Matching names in your papers become links to these pages.
+#
+# To add a person, write a block like:
+#   [[people]]
+#   name = "Full Name"
+#   homepage = "https://..."
+#   aliases = ["F. Name"]       # optional other spellings
+#
+# Case, accents, and "First Last" vs "Last, First" order do not affect matching.
+# Your own name never becomes a link.
+
+[[people]]
+name = "Olivier Salvado"
+aliases = ["O. Salvado"]
+homepage = "https://scholar.google.com/citations?user=DaLwuqYAAAAJ&hl=en"
+
+[[people]]
+name = "Leo Lebrat"
+aliases = ["L. Lebrat"]
+homepage = "https://scholar.google.com/citations?user=F122Cl0AAAAJ&hl=fr"
+
+[[people]]
+name = "Rodrigo Santa Cruz"
+aliases = ["R. Santa Cruz"]
+homepage = "https://scholar.google.com/citations?user=0O4FBMUAAAAJ&hl=en"
+
+[[people]]
+name = "Mingkai Zheng"
+aliases = ["M. Zheng"]
+homepage = "https://scholar.google.com/citations?user=u439xWYAAAAJ"
+
+[[people]]
+name = "Tim Morris"
+aliases = ["T. Morris"]
+homepage = "http://www.cs.man.ac.uk/~tmorris/index.htm"

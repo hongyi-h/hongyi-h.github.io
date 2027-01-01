@@ -96,3 +96,17 @@ title = "Experience"
 type = "page"
 target = "experience"
 href = "/experience"
+
+# Badges on papers or cards (e.g. badges = {Best Paper, Oral} in publications.bib):
+# [[badges]]
+# name = "Best Paper"
+# label = "🏆 Best Paper"
+# color = "goldenrod"
+#
+# [[badges]]
+# name = "Oral"
+# color = "#0a7d4f"
+#
+# [[badges]]
+# name = "Spotlight"
+# color = "steelblue"
