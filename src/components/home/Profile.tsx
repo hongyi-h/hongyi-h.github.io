@@ -13,6 +13,7 @@ import { MapPinIcon as MapPinSolidIcon, EnvelopeIcon as EnvelopeSolidIcon, Heart
 import { Github, Linkedin, Pin } from 'lucide-react';
 import type { EmailEntry, SiteConfig } from '@/lib/config';
 import { useMessages } from '@/lib/i18n/useMessages';
+import MapMyVisitors from './MapMyVisitors';
 
 // Custom ORCID icon component
 const OrcidIcon = ({ className }: { className?: string }) => (
@@ -529,6 +530,17 @@ export default function Profile({ author, social, features, researchInterests }:
                             )}
                         </AnimatePresence>
                     </div>
+                </div>
+            )}
+
+            {/* MapMyVisitors Widget */}
+            {features.enable_mapmyvisitors && features.mapmyvisitors_id?.trim() && (
+                <div className="mt-6 flex justify-center">
+                    <MapMyVisitors
+                        visitorId={features.mapmyvisitors_id}
+                        widgetType={features.mapmyvisitors_type}
+                        extraParams={features.mapmyvisitors_params}
+                    />
                 </div>
             )}
         </motion.div>

@@ -40,6 +40,10 @@ export interface SiteConfig {
     enable_one_page_mode?: boolean;
     like_counter_namespace?: string;
     like_counter_key?: string;
+    enable_mapmyvisitors?: boolean;
+    mapmyvisitors_type?: 'globe' | 'map';
+    mapmyvisitors_id?: string;
+    mapmyvisitors_params?: string;
   };
   navigation: Array<{
     title: string;

@@ -40,6 +40,11 @@ like_counter_key = "likes"
 # Display all subpages on a single page
 enable_one_page_mode = false
 
+# MapMyVisitors visitor widget on the profile sidebar
+enable_mapmyvisitors = true
+mapmyvisitors_type = "globe"
+mapmyvisitors_id = "aqyMrs4EjQbLS8BY8rommjRXkDiS2WOvmx-1n0erRls"
+
 [i18n]
 enabled = false
 locales = ["zh", "en"]
