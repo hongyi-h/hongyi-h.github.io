@@ -1,140 +1,71 @@
 <div align="center">
-  <img src="./logo.png" alt="PRISM Logo" height="100"/>
+  <img src="./engine/builder/logo.svg" alt="PRISM logo" height="90"/>
 </div>
 
 # PRISM
 
-**English** · [中文](README_cn.md) · [Demo](https://prism-demo.pages.dev)  · [Changelog](CHANGELOG.md)
+**English** · [中文](README_cn.md) · [Demo](https://prism-demo.pages.dev) · [Documentation](https://github.com/xyjoey/PRISM/wiki) · [Changelog](CHANGELOG.md)
 
 **If you like this project, please give it a star ⭐️**
 
-PRISM stands for **P**ortfolio & **R**esearch **I**nterface **S**ite **M**aker. It is a modern, configurable, and high-performance personal website template built with Next.js, Tailwind CSS, and TypeScript. It is designed for researchers, developers, and academics to showcase their work, publications, and portfolio with ease.
+PRISM makes an academic homepage from a few text files: who you are, your papers, your news, and any other page you like. You can fill in forms in your browser (PRISM Builder), edit the files yourself, or leave that to an AI agent. PRISM stands for **P**ortfolio & **R**esearch **I**nterface **S**ite **M**aker.
 
-Feel free to customize your own version of PRISM with coding agents.
-
-![PRISM Preview](screenshot.png)
+![A homepage made with PRISM, in light and dark](docs/wiki/images/classic.webp)
 
 ## ✨ Features
 
-*   **📄 Configuration-Driven**: Manage your entire site's content using simple `TOML`, `Markdown`, and `BibTeX` files in the `content/` directory. No code changes required for content updates!
-*   **📚 BibTeX Support**: Directly render your publications from a `.bib` file. Includes search, filtering (Year, Type), and automatic citation generation.
-*   **🎨 Modern Design**: Clean, responsive UI with a beautiful serif/sans-serif typography pairing, smooth animations (Framer Motion), and Dark Mode support.
-*   **⚡️ High Performance**: Built on Next.js 20 with Turbopack. Static export ensures blazing fast load times and easy deployment.
-*   **🔍 SEO Optimized**: Dynamic metadata generation for every page.
-*   **🧩 Dynamic Routing**: Easily add new pages by simply creating a config file.
+- **📚 Papers from BibTeX**: import BibTeX in one click, with search, filters, buttons for PDF, code and slides, badges, links to co-authors, and more
+- **🧩 Pages made of sections**: text, papers, news, cards, timelines, photo galleries, maps and videos, combined as you like
+- **✍️ A static blog system** with formulas, code, boxes, videos, tags, search and RSS. Posts and papers link to each other
+- **🎨 Eight themes** in light and dark, with your own colours, fonts and CSS
+- **🌍 Several languages** next to each other
+- **🔍 A check** that names mistakes with file, line, and what to do
+- **⚡️ Ordinary files as the result**, free to host on GitHub Pages, Cloudflare or any other web space
 
-## 🚀 Getting Started
+## 🚀 Quick start
 
-### Prerequisites
+**In your browser.** Open [PRISM Builder](https://prism-builder.jialeliu.com), fill in the forms, and download the finished website. You need no account and nothing to install.
 
-*   Node.js 22 or later
-    *   **Important**: Please download and install Node.js manually from [https://nodejs.org/en/download](https://nodejs.org/en/download).
-    *   Better not to use the pre-installed version on your system, as it may be outdated or incompatible.
-*   npm, pnpm, or yarn
+**On GitHub.** Choose **Use this template > Create a new repository** at the top of this page. In your new repository, set **Settings > Pages > Source** to **GitHub Actions**. Then every change of a file in `content/` updates your website.
 
-### Installation
-
-1.  **Clone the repository:**
-
-    ```bash
-    git clone https://github.com/xyjoey/PRISM.git
-    cd PRISM
-    ```
-
-2.  **Install dependencies:**
-
-    ```bash
-    npm install
-    ```
-
-3.  **Run the development server:**
-
-    ```bash
-    npm run dev
-    ```
-
-    Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-## 🛠️ Configuration
-
-All content lives in the `content/` directory.
-
-### 1. Global Site Config (`content/config.toml`)
-Configure your site title, author details, social links, and navigation menu here.
-
-```toml
-[site]
-title = "Your Name"
-description = "Personal website of Your Name"
-url = "https://your-website.com"
-
-[author]
-name = "Your Name"
-title = "PhD Student / Researcher"
-# ...
-
-[features]
-enable_likes = true
-```
-
-### 2. Homepage (`content/about.toml`)
-Customize the "About" section, "News", and "Selected Publications" on the homepage.
-
-### 3. Publications (`content/publications.bib`)
-Export your publications from Google Scholar, Zotero, or Mendeley to `content/publications.bib`. PRISM automatically parses this file to generate your Publications page. Customize the display of publications by changing `selected`, `preview` and `description` keys in the bib file. 
-
-Publication titles support a subset of BibTeX inline formatting commands, including `\textit{}`, `\emph{}`, `\textbf{}`, `\textsc{}`, `\textsuperscript{}` and `\textsubscript{}`.
-
-### 4. Adding New Pages
-To add a new page (e.g., "Projects"), create a TOML file in `content/` (e.g., `content/projects.toml`) and add it to the `navigation` list in `content/config.toml`.
-
-Supported page types:
-*   `text`: Renders Markdown content (Great for CVs, Bio).
-*   `card`: Renders a list of cards (Great for Projects, Awards). Content of each card item supports Markdown.
-*   `publication`: Renders the full publications list with filters.
-
-### 5. I18N Support (`content_<locale>/`)
-PRISM now supports i18n, i.e., multi-language.
-
-*   Default language lives in `content/`.
-*   Additional languages live in `content_<locale>/` (for example: `content_zh/`, `content_en/`).
-*   Keep the same filenames across directories. Example:
-    *   `content/cv.md` (default)
-    *   `content_zh/cv.md`
-*   If a localized file is missing, PRISM automatically falls back to the default `content/` version.
-
-Configure language behavior in `content/config.toml`:
-
-## 📦 Deployment
-
-PRISM is optimized for static deployment.
+**On your computer.** With [Node.js](https://nodejs.org/en/download) 22.18 or newer:
 
 ```bash
-npm run build
+git clone https://github.com/xyjoey/PRISM.git
+cd PRISM
+npm ci
+npm run dev       # edit the files, and watch http://127.0.0.1:3000/
+npm run builder   # or edit with PRISM Builder
 ```
 
-This generates a static `out/` directory that can be hosted anywhere.
+👉 **[Quick start](https://github.com/xyjoey/PRISM/wiki/Quick-start)** in the Wiki explains each way step by step.
 
-👉 **[Read the full Deployment Guide](docs/deployment.md)** for instructions on deploying to **GitHub Pages** and **Cloudflare Pages**.
+## 🛠️ Two ways to edit
 
-## 📂 Project Structure
+Both change the same files, so you can go from one to the other at any time.
 
-```
-PRISM/
-├── content/              # All user-editable content (TOML, BibTeX, MD)
-├── public/               # Static assets (images, papers)
-├── src/
-│   ├── app/              # Next.js App Router
-│   ├── components/       # React components
-│   ├── lib/              # Utility functions (parsers, config loaders)
-│   └── types/            # TypeScript definitions
-├── next.config.ts        # Next.js configuration
-└── tailwind.config.ts    # Tailwind CSS configuration
-```
+- **[With PRISM Builder](https://github.com/xyjoey/PRISM/wiki/Edit-with-PRISM-Builder)**, you fill in forms and see the website next to them, online or on your computer.
+- **[With code](https://github.com/xyjoey/PRISM/wiki/Edit-with-code)**, you change the text files in `content/`: TOML for settings, Markdown for texts, BibTeX for papers. AI agents find what they need in [AGENTS.md](AGENTS.md).
 
-## 🤝 Contributing
+## 📦 Migration guide
 
-Contributions are welcome! Please feel free to submit a Pull Request.
+`npm run migrate -- <your old folder>` writes a new website with your content from PRISM 1 and most of your changes, and leaves the old one as it is. PRISM Builder does the same with the zip file of your repository. The [Migration guide](https://github.com/xyjoey/PRISM/wiki/Migration-guide) shows all steps.
+
+If your website is a fork, do not select **Sync fork > Discard commits** on GitHub, because that deletes your content.
+
+## 📖 Documentation
+
+The [Wiki](https://github.com/xyjoey/PRISM/wiki) is written for people who do not program.
+
+- [Papers](https://github.com/xyjoey/PRISM/wiki/Papers), [pages and sections](https://github.com/xyjoey/PRISM/wiki/Pages-and-sections), [blog](https://github.com/xyjoey/PRISM/wiki/Blog), [themes](https://github.com/xyjoey/PRISM/wiki/Themes-and-CSS), [languages](https://github.com/xyjoey/PRISM/wiki/Languages) and [all fields](https://github.com/xyjoey/PRISM/wiki/All-fields)
+- [Publishing](https://github.com/xyjoey/PRISM/wiki/Publishing) on GitHub Pages, Cloudflare, Netlify, Vercel or your own web space
+- [Questions and problems](https://github.com/xyjoey/PRISM/wiki/Questions-and-problems)
+
+## 🤝 Help and thanks
+
+Ask in the [discussions](https://github.com/xyjoey/PRISM/discussions), and report mistakes as [issues](https://github.com/xyjoey/PRISM/issues). Pull requests are welcome.
+
+Thanks to everybody who reported problems and sent ideas, and to all contributors from the community.
 
 ## 📄 License
 

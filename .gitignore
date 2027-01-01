@@ -13,12 +13,15 @@
 # testing
 /coverage
 
-# next.js
-/.next/
+# website
 /out/
 
 # production
 /build
+/my-website.zip
+/my-update.zip
+/before-upgrade-*.zip
+/old-content*/
 
 # misc
 .DS_Store
@@ -38,7 +41,9 @@ yarn-error.log*
 
 # typescript
 *.tsbuildinfo
-next-env.d.ts
 
 # wrangler
 .wrangler
+
+# PRISM engine
+/.prism/
