@@ -25,6 +25,11 @@ aliases = ["R. Santa Cruz"]
 homepage = "https://scholar.google.com/citations?user=0O4FBMUAAAAJ&hl=en"
 
 [[people]]
+name = "Xiaowen Hu"
+aliases = ["X. Hu"]
+homepage = "https://scholar.google.com/citations?user=falivk4AAAAJ&hl=en"
+
+[[people]]
 name = "Mingkai Zheng"
 aliases = ["M. Zheng"]
 homepage = "https://scholar.google.com/citations?user=u439xWYAAAAJ"
