@@ -6,8 +6,8 @@ source = "publications.bib"
 # How the list looks. You can delete each of these lines.
 filters = ["search", "year", "type", "keywords"]    # [] shows none of them
 max_authors = 6                 # longer lists open with a click, and you are always shown
-short_venues = true             # shows venue_short = {NeurIPS} from the .bib file in place of the full name
-paper_pages = true              # gives each paper a page of its own, which Google Scholar can find
+# short_venues = true             # shows venue_short = {NeurIPS} from the .bib file in place of the full name
+# paper_pages = true              # gives each paper a page of its own, which Google Scholar can find
 # order = "oldest"              # or "newest" (as now), or "file" for the order in the .bib file
 # group_by = "year"             # or "type"
 # numbering = "down"            # or "up"
